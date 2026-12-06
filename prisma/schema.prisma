@@ -1,0 +1,344 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  customer
+  admin
+  delivery
+
+  @@map("user_role")
+}
+
+enum Language {
+  en
+  si
+
+  @@map("language")
+}
+
+enum SaleType {
+  unit
+  weight
+
+  @@map("sale_type")
+}
+
+enum OrderStatus {
+  placed
+  packed
+  out_for_delivery
+  delivered
+  cancelled
+
+  @@map("order_status")
+}
+
+enum PaymentMethod {
+  cod
+  card
+
+  @@map("payment_method")
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  refunded
+
+  @@map("payment_status")
+}
+
+enum DeliveryOutcome {
+  delivered
+  failed
+  reassigned
+
+  @@map("delivery_outcome")
+}
+
+enum FailureReason {
+  customer_unavailable
+  wrong_address
+  refused_by_customer
+  other
+
+  @@map("failure_reason")
+}
+
+enum ProofType {
+  otp
+  signature
+  photo
+
+  @@map("proof_type")
+}
+
+enum ReturnType {
+  item_return @map("return")
+  refund
+
+  @@map("return_type")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  fullName     String   @map("full_name")
+  email        String   @unique
+  phone        String
+  passwordHash String   @map("password_hash")
+  role         UserRole
+  language     Language @default(en)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  refreshTokens      RefreshToken[]
+  addresses          Address[]
+  cart               Cart?
+  orders             Order[]
+  statusChanges      OrderStatusHistory[]
+  deliveriesAsPerson Delivery[]           @relation("DeliveryPerson")
+  deliveriesAssigned Delivery[]           @relation("DeliveryAssigner")
+  offersCreated      Offer[]
+  returnsRecorded    OrderReturn[]
+  auditLogs          AuditLog[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Address {
+  id          String  @id @default(uuid()) @db.Uuid
+  userId      String  @map("user_id") @db.Uuid
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label       String
+  addressText String  @map("address_text")
+  latitude    Decimal @db.Decimal(9, 6)
+  longitude   Decimal @db.Decimal(9, 6)
+  distanceKm  Decimal @map("distance_km") @db.Decimal(5, 2)
+  isDefault   Boolean @default(false) @map("is_default")
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+model Category {
+  id       String  @id @default(uuid()) @db.Uuid
+  nameEn   String  @map("name_en")
+  nameSi   String  @map("name_si")
+  isActive Boolean @default(true) @map("is_active")
+
+  products Product[]
+  offers   Offer[]
+
+  @@map("categories")
+}
+
+model Product {
+  id            String   @id @default(uuid()) @db.Uuid
+  categoryId    String   @map("category_id") @db.Uuid
+  category      Category @relation(fields: [categoryId], references: [id])
+  nameEn        String   @map("name_en")
+  nameSi        String   @map("name_si")
+  descriptionEn String?  @map("description_en")
+  descriptionSi String?  @map("description_si")
+  imageUrl      String?  @map("image_url")
+  saleType      SaleType @map("sale_type")
+  price         Decimal  @db.Decimal(10, 2)
+  stockQty      Int      @default(0) @map("stock_qty")
+  maxOrderQty   Int      @map("max_order_qty")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+  offers     Offer[]
+
+  @@index([categoryId, isActive])
+  @@index([nameEn])
+  @@map("products")
+}
+
+model Cart {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  items CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        String  @id @default(uuid()) @db.Uuid
+  cartId    String  @map("cart_id") @db.Uuid
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String  @map("product_id") @db.Uuid
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+
+  @@unique([cartId, productId])
+  @@map("cart_items")
+}
+
+model TimeSlot {
+  id        String   @id @default(uuid()) @db.Uuid
+  label     String
+  startTime DateTime @map("start_time") @db.Time(0)
+  endTime   DateTime @map("end_time") @db.Time(0)
+  maxOrders Int?     @map("max_orders")
+  isActive  Boolean  @default(true) @map("is_active")
+
+  orders Order[]
+
+  @@map("time_slots")
+}
+
+model Order {
+  id             String        @id @default(uuid()) @db.Uuid
+  customerId     String        @map("customer_id") @db.Uuid
+  customer       User          @relation(fields: [customerId], references: [id])
+  status         OrderStatus   @default(placed)
+  paymentMethod  PaymentMethod @map("payment_method")
+  paymentStatus  PaymentStatus @default(pending) @map("payment_status")
+  addressText    String        @map("address_text")
+  distanceKm     Decimal       @map("distance_km") @db.Decimal(5, 2)
+  subtotal       Decimal       @db.Decimal(10, 2)
+  deliveryFee    Decimal       @map("delivery_fee") @db.Decimal(10, 2)
+  total          Decimal       @db.Decimal(10, 2)
+  slotId         String?       @map("slot_id") @db.Uuid
+  slot           TimeSlot?     @relation(fields: [slotId], references: [id])
+  scheduledDate  DateTime?     @map("scheduled_date") @db.Date
+  cancelReason   String?       @map("cancel_reason")
+  idempotencyKey String?       @map("idempotency_key")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  items     OrderItem[]
+  history   OrderStatusHistory[]
+  deliveries Delivery[]
+  returns   OrderReturn[]
+
+  @@unique([customerId, idempotencyKey])
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  orderId     String   @map("order_id") @db.Uuid
+  order       Order    @relation(fields: [orderId], references: [id])
+  productId   String   @map("product_id") @db.Uuid
+  product     Product  @relation(fields: [productId], references: [id])
+  productName String   @map("product_name")
+  saleType    SaleType @map("sale_type")
+  unitPrice   Decimal  @map("unit_price") @db.Decimal(10, 2)
+  quantity    Int
+  lineTotal   Decimal  @map("line_total") @db.Decimal(10, 2)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id         String       @id @default(uuid()) @db.Uuid
+  orderId    String       @map("order_id") @db.Uuid
+  order      Order        @relation(fields: [orderId], references: [id])
+  fromStatus OrderStatus? @map("from_status")
+  toStatus   OrderStatus  @map("to_status")
+  changedById String      @map("changed_by") @db.Uuid
+  changedBy  User         @relation(fields: [changedById], references: [id])
+  note       String?
+  changedAt  DateTime     @default(now()) @map("changed_at")
+
+  @@index([orderId, changedAt])
+  @@map("order_status_history")
+}
+
+model Delivery {
+  id               String           @id @default(uuid()) @db.Uuid
+  orderId          String           @map("order_id") @db.Uuid
+  order            Order            @relation(fields: [orderId], references: [id])
+  deliveryPersonId String           @map("delivery_person_id") @db.Uuid
+  deliveryPerson   User             @relation("DeliveryPerson", fields: [deliveryPersonId], references: [id])
+  assignedById     String           @map("assigned_by") @db.Uuid
+  assignedBy       User             @relation("DeliveryAssigner", fields: [assignedById], references: [id])
+  assignedAt       DateTime         @default(now()) @map("assigned_at")
+  startedAt        DateTime?        @map("started_at")
+  endedAt          DateTime?        @map("ended_at")
+  outcome          DeliveryOutcome?
+  failureReason    FailureReason?   @map("failure_reason")
+  cashCollected    Decimal?         @map("cash_collected") @db.Decimal(10, 2)
+  proofType        ProofType?       @map("proof_type")
+  proofValue       String?          @map("proof_value")
+
+  @@index([orderId])
+  @@index([deliveryPersonId, outcome])
+  @@map("deliveries")
+}
+
+model Offer {
+  id              String    @id @default(uuid()) @db.Uuid
+  productId       String?   @map("product_id") @db.Uuid
+  product         Product?  @relation(fields: [productId], references: [id])
+  categoryId      String?   @map("category_id") @db.Uuid
+  category        Category? @relation(fields: [categoryId], references: [id])
+  name            String
+  discountPercent Decimal   @map("discount_percent") @db.Decimal(5, 2)
+  startsAt        DateTime  @map("starts_at")
+  endsAt          DateTime  @map("ends_at")
+  isActive        Boolean   @default(true) @map("is_active")
+  createdById     String    @map("created_by") @db.Uuid
+  createdBy       User      @relation(fields: [createdById], references: [id])
+
+  @@index([startsAt, endsAt])
+  @@map("offers")
+}
+
+model OrderReturn {
+  id           String     @id @default(uuid()) @db.Uuid
+  orderId      String     @map("order_id") @db.Uuid
+  order        Order      @relation(fields: [orderId], references: [id])
+  recordedById String     @map("recorded_by") @db.Uuid
+  recordedBy   User       @relation(fields: [recordedById], references: [id])
+  type         ReturnType
+  reason       String
+  amount       Decimal?   @db.Decimal(10, 2)
+  restockOk    Boolean    @map("restock_ok")
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  @@map("order_returns")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String   @map("actor_id") @db.Uuid
+  actor      User     @relation(fields: [actorId], references: [id])
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id") @db.Uuid
+  action     String
+  oldValue   Json?    @map("old_value")
+  newValue   Json?    @map("new_value")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("audit_logs")
+}
