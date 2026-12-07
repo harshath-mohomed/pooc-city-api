@@ -7,7 +7,7 @@ import { PrismaModule } from './prisma/prisma.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    PrismaModule, 
+    PrismaModule,
     LoggerModule.forRoot({
       pinoHttp: {
         transport:
