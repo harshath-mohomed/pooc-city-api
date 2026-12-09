@@ -8,9 +8,14 @@ export class AuthService {
   constructor(private readonly prisma: PrismaService) {}
 
   async register(dto: RegisterDto) {
-    const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    const existing = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+    });
     if (existing) {
-      throw new ConflictException({ code: 'EMAIL_TAKEN', message: 'This email is already registered.' });
+      throw new ConflictException({
+        code: 'EMAIL_TAKEN',
+        message: 'This email is already registered.',
+      });
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 12);

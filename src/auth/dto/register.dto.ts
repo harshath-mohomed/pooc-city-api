@@ -1,26 +1,42 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsIn,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
-const clean = ({ value }: { value: unknown }) =>
+type Raw = { value: unknown };
+
+const trim = ({ value }: Raw): unknown =>
   typeof value === 'string' ? value.trim() : value;
+const lowerTrim = ({ value }: Raw): unknown =>
+  typeof value === 'string' ? value.trim().toLowerCase() : value;
+const stripSpaces = ({ value }: Raw): unknown =>
+  typeof value === 'string' ? value.replace(/[\s-]/g, '') : value;
 
 export class RegisterDto {
   @ApiProperty({ example: 'Nimal Perera' })
-  @Transform(clean)
+  @Transform(trim)
   @IsString()
   @MinLength(2)
   @MaxLength(100)
   full_name: string;
 
   @ApiProperty({ example: 'nimal@example.com' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
+  @Transform(lowerTrim)
   @IsEmail()
   email: string;
 
   @ApiProperty({ example: '0771234501' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/[\s-]/g, '') : value))
-  @Matches(/^(\+94|0)\d{9}$/, { message: 'phone must be a valid Sri Lankan number' })
+  @Transform(stripSpaces)
+  @Matches(/^(\+94|0)\d{9}$/, {
+    message: 'phone must be a valid Sri Lankan number',
+  })
   phone: string;
 
   @ApiProperty({ minLength: 8, maxLength: 72 })

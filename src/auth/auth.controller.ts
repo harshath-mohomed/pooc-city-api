@@ -9,7 +9,9 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post('register')
-  @ApiCreatedResponse({ description: 'The new customer account (without the password).' })
+  @ApiCreatedResponse({
+    description: 'The new customer account (without the password).',
+  })
   register(@Body() dto: RegisterDto) {
     return this.auth.register(dto);
   }
