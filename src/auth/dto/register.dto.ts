@@ -9,15 +9,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-
-type Raw = { value: unknown };
-
-const trim = ({ value }: Raw): unknown =>
-  typeof value === 'string' ? value.trim() : value;
-const lowerTrim = ({ value }: Raw): unknown =>
-  typeof value === 'string' ? value.trim().toLowerCase() : value;
-const stripSpaces = ({ value }: Raw): unknown =>
-  typeof value === 'string' ? value.replace(/[\s-]/g, '') : value;
+import { lowerTrim, stripSpaces, trim } from './transforms';
 
 export class RegisterDto {
   @ApiProperty({ example: 'Nimal Perera' })
