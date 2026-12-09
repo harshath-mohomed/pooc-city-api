@@ -11,7 +11,6 @@ import {
 } from 'class-validator';
 import { lowerTrim, stripSpaces, trim } from './transforms';
 
-
 export class RegisterDto {
   @ApiProperty({ example: 'Nimal Perera' })
   @Transform(trim)
