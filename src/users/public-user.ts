@@ -10,3 +10,8 @@ export const publicUser = (u: User) => ({
   language: u.language,
   created_at: u.createdAt,
 });
+
+export const adminUser = (u: User) => ({
+  ...publicUser(u),
+  is_active: u.isActive,
+});

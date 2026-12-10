@@ -10,8 +10,7 @@ import { RefreshDto } from './dto/refresh.dto';
 import { RegisterDto } from './dto/register.dto';
 import { TokenService } from './token.service';
 import { publicUser } from '../users/public-user';
-
-const BCRYPT_COST = 12;
+import { BCRYPT_COST } from './password';
 
 // never return the password hash
 
