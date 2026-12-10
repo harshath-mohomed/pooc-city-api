@@ -23,7 +23,8 @@
     "pretest": "prisma generate",
     "db:seed": "prisma db seed",
     "lint:check": "eslint \"{src,apps,libs,test}/**/*.ts\"",
-    "prelint:check": "prisma generate"
+    "prelint:check": "prisma generate",
+    "db:seed-admin": "tsx prisma/seed-admin.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
