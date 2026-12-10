@@ -22,6 +22,7 @@ async function bootstrap() {
   });
   const config = new DocumentBuilder()
     .setTitle('POOC CITY API')
+    .setDescription('...')
     .setVersion('1.0')
     .addBearerAuth()
     .build();

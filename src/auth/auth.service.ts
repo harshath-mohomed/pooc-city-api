@@ -4,25 +4,16 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
-import type { User } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { RegisterDto } from './dto/register.dto';
 import { TokenService } from './token.service';
+import { publicUser } from '../users/public-user';
 
 const BCRYPT_COST = 12;
 
 // never return the password hash
-const publicUser = (u: User) => ({
-  id: u.id,
-  full_name: u.fullName,
-  email: u.email,
-  phone: u.phone,
-  role: u.role,
-  language: u.language,
-  created_at: u.createdAt,
-});
 
 @Injectable()
 export class AuthService {
