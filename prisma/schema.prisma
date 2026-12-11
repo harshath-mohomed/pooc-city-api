@@ -141,7 +141,7 @@ model Address {
 
 model Category {
   id       String  @id @default(uuid()) @db.Uuid
-  nameEn   String  @map("name_en")
+  nameEn   String  @unique @map("name_en")
   nameSi   String  @map("name_si")
   isActive Boolean @default(true) @map("is_active")
 
