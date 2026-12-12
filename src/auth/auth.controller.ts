@@ -7,10 +7,11 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
+import { Public } from './decorators';
+import { AuthResponseDto, UserDto } from './dto/auth-response.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { RegisterDto } from './dto/register.dto';
-import { Public } from './decorators';
 
 @Public()
 @ApiTags('auth')
@@ -20,6 +21,7 @@ export class AuthController {
 
   @Post('register')
   @ApiCreatedResponse({
+    type: UserDto,
     description: 'The new customer account (without the password).',
   })
   register(@Body() dto: RegisterDto) {
@@ -28,7 +30,10 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  @ApiOkResponse({ description: 'Access token, refresh token, and the user.' })
+  @ApiOkResponse({
+    type: AuthResponseDto,
+    description: 'Access token, refresh token, and the user.',
+  })
   @ApiUnauthorizedResponse({ description: 'Invalid email or password.' })
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto);
@@ -36,7 +41,10 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(200)
-  @ApiOkResponse({ description: 'A new access token and refresh token.' })
+  @ApiOkResponse({
+    type: AuthResponseDto,
+    description: 'A new access token and refresh token.',
+  })
   @ApiUnauthorizedResponse({
     description: 'The refresh token is invalid, used, or expired.',
   })
