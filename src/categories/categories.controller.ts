@@ -9,10 +9,16 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Public, Roles } from '../auth/decorators';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto, UpdateCategoryDto } from './dto/category.dto';
+import { AdminCategoryDto, CategoryDto } from './dto/category-response.dto';
 
 @ApiTags('categories')
 @Public()
@@ -21,6 +27,7 @@ export class CategoriesController {
   constructor(private readonly categories: CategoriesService) {}
 
   @Get()
+  @ApiOkResponse({ type: [CategoryDto] })
   list() {
     return this.categories.listActive();
   }
@@ -34,16 +41,19 @@ export class AdminCategoriesController {
   constructor(private readonly categories: CategoriesService) {}
 
   @Get()
+  @ApiOkResponse({ type: [AdminCategoryDto] })
   list() {
     return this.categories.listAll();
   }
 
   @Post()
+  @ApiCreatedResponse({ type: AdminCategoryDto })
   create(@Body() dto: CreateCategoryDto) {
     return this.categories.create(dto);
   }
 
   @Patch(':id')
+  @ApiOkResponse({ type: AdminCategoryDto })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCategoryDto,

@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { AdminModule } from './admin/admin.module';
 import { CategoriesModule } from './categories/categories.module';
+import { ProductsModule } from './products/products.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -15,6 +16,7 @@ import { CategoriesModule } from './categories/categories.module';
     UsersModule,
     AdminModule,
     CategoriesModule,
+    ProductsModule,
     LoggerModule.forRoot({
       pinoHttp: {
         transport:
