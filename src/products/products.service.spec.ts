@@ -49,8 +49,15 @@ const setup = (
       Promise.all(queries),
     ),
   };
-  return { service: new ProductsService(prisma as never), prisma };
+  const storage = {
+    save: jest.fn().mockResolvedValue('/uploads/products/new.png'),
+    remove: jest.fn().mockResolvedValue(undefined),
+  };
+  const service = new ProductsService(prisma as never, storage);
+  return { service, prisma, storage };
 };
+
+const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
 
 const dto = {
   category_id: 'c1',
@@ -127,5 +134,63 @@ describe('ProductsService', () => {
     await service.setPrice('p1', '350.00');
     await service.setStock('p1', 100);
     expect(prisma.product.update).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('ProductsService images', () => {
+  it('saves a PNG and stores its path', async () => {
+    const { service, prisma, storage } = setup({
+      found: row({ imageUrl: null }),
+    });
+    await service.setImage('p1', png);
+    expect(storage.save).toHaveBeenCalledWith('products', png, 'png');
+    expect(prisma.product.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { imageUrl: '/uploads/products/new.png' },
+      }),
+    );
+  });
+
+  it('rejects bytes that are not a JPG or PNG, whatever the file name says', async () => {
+    const { service, storage } = setup();
+    await expect(
+      service.setImage('p1', Buffer.from('<?php echo 1; ?>')),
+    ).rejects.toMatchObject({ response: { code: 'INVALID_IMAGE' } });
+    expect(storage.save).not.toHaveBeenCalled();
+  });
+
+  it('deletes the old file after replacing the image', async () => {
+    const { service, storage } = setup({
+      found: row({ imageUrl: '/uploads/products/old.jpg' }),
+    });
+    await service.setImage('p1', png);
+    expect(storage.remove).toHaveBeenCalledWith('/uploads/products/old.jpg');
+  });
+
+  it('removes the new file again if the database update fails', async () => {
+    const { service, prisma, storage } = setup();
+    prisma.product.update.mockRejectedValueOnce(new Error('db down'));
+    await expect(service.setImage('p1', png)).rejects.toThrow('db down');
+    expect(storage.remove).toHaveBeenCalledWith('/uploads/products/new.png');
+  });
+
+  it('returns 404 and saves nothing for an unknown product', async () => {
+    const { service, storage } = setup({ found: null });
+    await expect(service.setImage('p9', png)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(storage.save).not.toHaveBeenCalled();
+  });
+
+  it('clears the image and deletes the file', async () => {
+    const { service, prisma, storage } = setup({
+      found: row({ imageUrl: '/uploads/products/old.jpg' }),
+    });
+    await service.removeImage('p1');
+    expect(prisma.product.update).toHaveBeenCalledWith({
+      where: { id: 'p1' },
+      data: { imageUrl: null },
+    });
+    expect(storage.remove).toHaveBeenCalledWith('/uploads/products/old.jpg');
   });
 });
