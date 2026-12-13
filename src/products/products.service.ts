@@ -7,6 +7,8 @@ import {
 import type { Prisma } from '../generated/prisma/client';
 import { pageArgs, pageResult } from '../common/pagination';
 import { PrismaService } from '../prisma/prisma.service';
+import { detectImageType } from '../storage/image-type';
+import { StorageService } from '../storage/storage.service';
 import { ListProductsQuery } from './dto/list-products.query';
 import { CreateProductDto, UpdateProductDto } from './dto/product.dto';
 
@@ -50,7 +52,10 @@ const invalid = (detail: string) =>
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
 
   private assertQuantities(saleType: string, maxOrderQty: number) {
     if (saleType === 'weight' && maxOrderQty % WEIGHT_STEP !== 0) {
@@ -200,5 +205,39 @@ export class ProductsService {
       where: { id },
       data: { isActive: false },
     });
+  }
+
+  async setImage(id: string, data: Buffer) {
+    const current = await this.getRow(id);
+    const type = detectImageType(data);
+    if (!type) {
+      throw new BadRequestException({
+        code: 'INVALID_IMAGE',
+        message: 'Upload a JPG or PNG image.',
+      });
+    }
+    const path = await this.storage.save('products', data, type);
+    let row: ProductRow;
+    try {
+      row = await this.prisma.product.update({
+        where: { id },
+        data: { imageUrl: path },
+        include: { category: true },
+      });
+    } catch (e) {
+      await this.storage.remove(path); // do not leave an orphan file behind
+      throw e;
+    }
+    if (current.imageUrl) await this.storage.remove(current.imageUrl);
+    return toProduct(row);
+  }
+
+  async removeImage(id: string): Promise<void> {
+    const current = await this.getRow(id);
+    await this.prisma.product.update({
+      where: { id },
+      data: { imageUrl: null },
+    });
+    if (current.imageUrl) await this.storage.remove(current.imageUrl);
   }
 }
