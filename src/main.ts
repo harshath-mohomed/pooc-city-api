@@ -4,6 +4,7 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+//import { join } from 'node:path'; // new import
 import type { NestExpressApplication } from '@nestjs/platform-express'; // new import
 import { UPLOAD_DIR } from './storage/upload-dir';
 
