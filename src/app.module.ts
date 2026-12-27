@@ -10,6 +10,7 @@ import { CategoriesModule } from './categories/categories.module';
 import { ProductsModule } from './products/products.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { CartModule } from './cart/cart.module';
+import { OrdersModule } from './orders/orders.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -21,6 +22,7 @@ import { CartModule } from './cart/cart.module';
     ProductsModule,
     CatalogModule,
     CartModule,
+    OrdersModule,
     LoggerModule.forRoot({
       pinoHttp: {
         transport:
